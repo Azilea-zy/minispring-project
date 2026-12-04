@@ -51,6 +51,7 @@ public final class LifecycleManager {
     public void destroyAll() {
         List<String> names = new ArrayList<>(initializedSingletons.keySet());
         Collections.reverse(names);
+        List<String> failures = new ArrayList<>();
         for (String beanName : names) {
             Object bean = initializedSingletons.get(beanName);
             for (Method method : findLifecycleMethods(bean.getClass(), Destroy.class)) {
@@ -60,12 +61,15 @@ public final class LifecycleManager {
                 } catch (Exception e) {
                     Throwable cause = e instanceof InvocationTargetException ite && ite.getTargetException() != null
                             ? ite.getTargetException() : e;
-                    System.err.println("[MiniSpring] @Destroy 执行失败: " + beanName + "."
-                            + method.getName() + " -> " + cause);
+                    failures.add(beanName + "." + method.getName() + " -> " + cause);
                 }
             }
         }
         initializedSingletons.clear();
+        if (!failures.isEmpty()) {
+            System.err.println("[MiniSpring] @Destroy 执行失败 " + failures.size()
+                    + " 处，已继续销毁其余 Bean: " + String.join("; ", failures));
+        }
     }
 
     private List<Method> findLifecycleMethods(Class<?> beanClass,

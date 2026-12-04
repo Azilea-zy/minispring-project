@@ -71,16 +71,31 @@ context.close();                                                       // 幂等
 
 ## 当前进度
 
-- [x] Maven 多模块骨架、`.gitignore`
-- [x] 注解、异常体系、容器状态机
-- [x] Bean 定义注册表、Scope 策略、构造器注入
-- [x] 循环依赖检测、生命周期（`@Init` / `@Destroy`）
-- [x] `BeanPostProcessor` 代理扩展点
-- [x] T01–T08 共 25 个测试（`mvn clean verify` 全部通过）
+- [x] A1 父工程与模块骨架、`.gitignore`
+- [x] A2 注解（含运行期保留与标注位置测试）
+- [x] A3 Bean 定义注册表（重复注册报错）
+- [x] A4 容器状态机与外观
+- [x] A5 按名 / 按类型查找语义
+- [x] A6 构造器依赖注入与 `@Qualifier`
+- [x] A7 循环依赖检测与创建失败恢复
+- [x] A8 Scope 策略与缓存
+- [x] A9 生命周期（`@Init` / `@Destroy`，销毁异常汇总）
+- [x] T01–T08 共 29 个测试（`mvn clean verify` 全部通过）
+- [ ] A10 Context 接入 `MetricsBeanFactory`（依赖 B 的统计组件）
 - [ ] B：动态代理与访问统计装饰器
 - [ ] C：场地登记示例
 - [ ] D：图书借阅示例
 - [ ] 设计文档与最终打包
+
+## A10 联调契约（待 B 提供）
+
+A 的 Context 目前直接持有 `DefaultBeanFactory`。B 完成以下类型后，A 只需在 `MiniApplicationContext` 构造处把工厂包一层，查找与创建逻辑不动：
+
+- `BeanAccessStats`：不可变 record，字段 `total`、`successful`、`failed`，满足 `total = successful + failed`。
+- `MetricsBeanFactory implements BeanFactory`：组合 `DefaultBeanFactory`；对外 `getBean(String)` 与 `getBean(Class)` 每次调用各计一次，失败也计数并原样抛出异常；内部依赖解析不重复计数。
+- `MiniApplicationContext.getBeanAccessStats()`：返回当前快照；`register`、`start`、`close`、`getBeanAccessStats` 本身不计数。
+
+联调验收：T12、T13。
 
 ## 协作约定
 
