@@ -26,7 +26,12 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- C、D 完成后在此追加 demo-venue、demo-library 依赖 -->
+        <dependency>
+            <groupId>edu.course</groupId>
+            <artifactId>demo-library</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- C 完成后在此追加 demo-venue 依赖 -->
     </dependencies>
 
     <build>
