@@ -26,6 +26,20 @@ mvn clean verify     # 编译 + 运行全部测试
 mvn -pl minispring-core -am test   # 只跑核心模块
 ```
 
+### 运行业务示例
+
+场地登记（C 部分）：
+
+```bash
+mvn -pl demo-venue -am exec:java -Dexec.mainClass=edu.course.demo.venue.demo.VenueDemoMain
+```
+
+也可在 IDE 中直接运行 `edu.course.demo.venue.demo.VenueDemoMain` 的 `main` 方法。
+
+图书借阅（D 部分）：运行命令待 D 完成后补充。
+
+> 实际限制：两个示例均为教学演示，无数据库、无前端、无真实短信/邮件，数据仅存内存，进程结束后即丢失。
+
 ## 公共契约（已冻结，B/C/D 请勿修改）
 
 包名统一为 `edu.course.minispring`。
