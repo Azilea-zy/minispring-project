@@ -28,10 +28,14 @@
         </dependency>
         <dependency>
             <groupId>edu.course</groupId>
+            <artifactId>demo-venue</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>edu.course</groupId>
             <artifactId>demo-library</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- C 完成后在此追加 demo-venue 依赖 -->
     </dependencies>
 
     <build>
