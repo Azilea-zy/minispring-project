@@ -22,25 +22,37 @@ minispring-project/
 ## 快速开始
 
 ```bash
-mvn clean verify     # 编译 + 运行全部测试
-mvn -pl minispring-core -am test   # 只跑核心模块
+mvn clean verify                    # 编译 + 运行全部测试（当前 58 个）
+mvn -pl minispring-tests test       # 只跑框架与集成测试
+mvn -pl demo-venue test             # 只跑场地登记测试
+mvn -pl demo-library test           # 只跑图书借阅测试
 ```
 
 ### 运行业务示例
 
+两个示例都先用 `compile` 编译（含依赖模块），再用 `java` 直接运行主类。
+
 场地登记（C 部分）：
 
 ```bash
-mvn -pl demo-venue -am exec:java -Dexec.mainClass=edu.course.demo.venue.demo.VenueDemoMain
+mvn -pl demo-venue -am compile
+java -cp "minispring-core\target\classes;demo-venue\target\classes" edu.course.demo.venue.demo.VenueDemoMain
 ```
 
-也可在 IDE 中直接运行 `edu.course.demo.venue.demo.VenueDemoMain` 的 `main` 方法。
+图书借阅（D 部分，含邮件与短信两种通知渠道演示）：
 
-图书借阅（D 部分）：运行命令待 D 完成后补充。
+```bash
+mvn -pl demo-library -am compile
+java -cp "minispring-core\target\classes;demo-library\target\classes" edu.course.demo.library.demo.LibraryDemoMain
+```
 
-> 实际限制：两个示例均为教学演示，无数据库、无前端、无真实短信/邮件，数据仅存内存，进程结束后即丢失。
+Linux / macOS 上把类路径分隔符 `;` 换成 `:`。也可在 IDE 中直接运行 `VenueDemoMain` 或 `LibraryDemoMain` 的 `main` 方法。
 
-## 公共契约（已冻结，B/C/D 请勿修改）
+> 若 Windows 控制台中文显示为乱码，先执行 `chcp 65001` 切换到 UTF-8。
+>
+> 实际限制：两个示例均为教学演示，无数据库、无前端、无真实短信/邮件，数据仅存内存，进程结束后即丢失。未实现 `@Component` 自动扫描（属进阶选做），所有 Bean 均通过 `register(...)` 显式注册。
+
+## 公共契约
 
 包名统一为 `edu.course.minispring`。
 
@@ -85,31 +97,35 @@ context.close();                                                       // 幂等
 
 ## 当前进度
 
-- [x] A1 父工程与模块骨架、`.gitignore`
-- [x] A2 注解（含运行期保留与标注位置测试）
-- [x] A3 Bean 定义注册表（重复注册报错）
-- [x] A4 容器状态机与外观
-- [x] A5 按名 / 按类型查找语义
-- [x] A6 构造器依赖注入与 `@Qualifier`
-- [x] A7 循环依赖检测与创建失败恢复
-- [x] A8 Scope 策略与缓存
-- [x] A9 生命周期（`@Init` / `@Destroy`，销毁异常汇总）
-- [x] T01–T08 共 29 个测试（`mvn clean verify` 全部通过）
-- [ ] A10 Context 接入 `MetricsBeanFactory`（依赖 B 的统计组件）
-- [ ] B：动态代理与访问统计装饰器
-- [ ] C：场地登记示例
-- [ ] D：图书借阅示例
-- [ ] 设计文档与最终打包
+四部分代码均已合并入 main，`mvn clean verify` 全部通过。
 
-## A10 联调契约（待 B 提供）
+| 部分 | 内容 | 状态 |
+|------|------|------|
+| A | 父工程骨架、注解、注册表、状态机、查找语义、构造器注入与 `@Qualifier`、循环依赖、Scope、生命周期、Context 接入访问统计 | 完成 |
+| B | JDK 动态代理、`@Monitored`、日志与计时拦截器链、`MetricsBeanFactory` | 代码完成；T09–T11 框架级测试待补 |
+| C | 场地登记示例与 T14 集成测试 | 完成 |
+| D | 图书借阅示例、五种业务模式、短信适配器与 T15–T18 测试 | 完成 |
 
-A 的 Context 目前直接持有 `DefaultBeanFactory`。B 完成以下类型后，A 只需在 `MiniApplicationContext` 构造处把工厂包一层，查找与创建逻辑不动：
+测试分布：`minispring-tests` 38 个（框架单元测试 33 + 跨模块集成测试 5），`demo-library` 18 个，`demo-venue` 2 个，合计 58 个，0 失败 0 错误。
 
-- `BeanAccessStats`：不可变 record，字段 `total`、`successful`、`failed`，满足 `total = successful + failed`。
-- `MetricsBeanFactory implements BeanFactory`：组合 `DefaultBeanFactory`；对外 `getBean(String)` 与 `getBean(Class)` 每次调用各计一次，失败也计数并原样抛出异常；内部依赖解析不重复计数。
-- `MiniApplicationContext.getBeanAccessStats()`：返回当前快照；`register`、`start`、`close`、`getBeanAccessStats` 本身不计数。
+已知缺口：
 
-联调验收：T12、T13。
+- T09–T11（拦截器完整轨迹、异常传播、注入依赖仍经代理）缺少框架级独立测试，目前仅由集成测试间接覆盖。
+- 设计文档中 B/C/D 章节尚需按真实实现更新。
+- 最终提交压缩包尚未打包。
+
+## 访问统计（A10 已接入）
+
+`MiniApplicationContext` 内部用 `MetricsBeanFactory` 包装 `DefaultBeanFactory`，对外 `getBean(String)` 与 `getBean(Class)` 均经装饰器计数，框架内部递归解析构造器依赖不计数。
+
+```java
+BeanAccessStats stats = context.getBeanAccessStats(); // 只读快照，读取本身不计数
+stats.total();      // total = successful + failed
+stats.successful();
+stats.failed();
+```
+
+`register`、`start`、`close`、`getBeanAccessStats` 均不计数；获取失败时沿用原有异常原样抛出，统计不吞异常。
 
 ## 协作约定
 
