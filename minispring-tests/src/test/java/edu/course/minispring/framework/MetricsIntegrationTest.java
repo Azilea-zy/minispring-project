@@ -39,13 +39,13 @@ class MetricsIntegrationTest {
 
     public interface Greeter {
 
-        @Monitored
         String greet(String name);
     }
 
     public static class GreeterImpl implements Greeter {
 
         @Override
+        @Monitored
         public String greet(String name) {
             return "hello " + name;
         }
