@@ -22,7 +22,7 @@ minispring-project/
 ## 快速开始
 
 ```bash
-mvn clean verify                    # 编译 + 运行全部测试（当前 58 个）
+mvn clean verify                    # 编译 + 运行全部测试（当前 62 个）
 mvn -pl minispring-tests test       # 只跑框架与集成测试
 mvn -pl demo-venue test             # 只跑场地登记测试
 mvn -pl demo-library test           # 只跑图书借阅测试
@@ -78,7 +78,7 @@ context.close();                                                       // 幂等
 | `@Qualifier("beanName")` | 构造器参数 | 同类型多候选时按名称指定 |
 | `@Init` | 方法（无参） | 注入完成后调用一次 |
 | `@Destroy` | 方法（无参） | `close()` 时按初始化逆序调用 |
-| `@Monitored` | 方法 | B 部分 AOP 的拦截标记 |
+| `@Monitored` | 实现类的 public 方法 | 经代理调用时启用日志与计时增强；标在接口方法上不生效 |
 
 ### 核心类型
 
@@ -102,15 +102,14 @@ context.close();                                                       // 幂等
 | 部分 | 内容 | 状态 |
 |------|------|------|
 | A | 父工程骨架、注解、注册表、状态机、查找语义、构造器注入与 `@Qualifier`、循环依赖、Scope、生命周期、Context 接入访问统计 | 完成 |
-| B | JDK 动态代理、`@Monitored`、日志与计时拦截器链、`MetricsBeanFactory` | 代码完成；T09–T11 框架级测试待补 |
+| B | JDK 动态代理、`@Monitored`、日志与计时拦截器链、`MetricsBeanFactory` | 完成，含 T09–T11 与无接口异常测试 |
 | C | 场地登记示例与 T14 集成测试 | 完成 |
 | D | 图书借阅示例、五种业务模式、短信适配器与 T15–T18 测试 | 完成 |
 
-测试分布：`minispring-tests` 38 个（框架单元测试 33 + 跨模块集成测试 5），`demo-library` 18 个，`demo-venue` 2 个，合计 58 个，0 失败 0 错误。
+测试分布：`minispring-tests` 42 个（框架单元测试 37 + 跨模块集成测试 5），`demo-library` 18 个，`demo-venue` 2 个，合计 62 个，0 失败 0 错误。T01–T18 全部有对应测试覆盖。
 
 已知缺口：
 
-- T09–T11（拦截器完整轨迹、异常传播、注入依赖仍经代理）缺少框架级独立测试，目前仅由集成测试间接覆盖。
 - 设计文档中 B/C/D 章节尚需按真实实现更新。
 - 最终提交压缩包尚未打包。
 
