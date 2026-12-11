@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import edu.course.minispring.exception.BeanDefinitionException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -219,5 +220,44 @@ class AopFrameworkTest {
         }
 
         return count;
+    }
+
+    // 没有实现任何接口，但存在 @Monitored 方法
+    public static class NoInterfaceService {
+
+        @Monitored
+        public void execute() {
+            System.out.println("执行任务");
+        }
+    }
+
+    /**
+     * 验证没有实现接口的 Bean 如果标注了 @Monitored，
+     * 在获取 Bean、触发代理创建时应抛出明确异常。
+     */
+    @Test
+    void aopShouldRejectMonitoredBeanWithoutInterface() {
+
+        try (MiniApplicationContext context = new MiniApplicationContext()) {
+
+            context.register(
+                    "noInterfaceService",
+                    NoInterfaceService.class
+            );
+
+            context.setBeanPostProcessor(new ProxyFactory());
+
+            context.start();
+
+            BeanDefinitionException exception = assertThrows(
+                    BeanDefinitionException.class,
+                    () -> context.getBean("noInterfaceService")
+            );
+
+            assertTrue(
+                    exception.getMessage().contains("没有实现任何接口"),
+                    "异常信息应该明确说明无法使用 JDK 动态代理"
+            );
+        }
     }
 }
