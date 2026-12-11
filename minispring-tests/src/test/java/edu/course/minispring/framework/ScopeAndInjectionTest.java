@@ -1,6 +1,7 @@
 package edu.course.minispring.framework;
 
 import edu.course.minispring.MiniApplicationContext;
+import edu.course.minispring.annotation.Init;
 import edu.course.minispring.annotation.Qualifier;
 import edu.course.minispring.exception.BeanDefinitionException;
 import edu.course.minispring.exception.NoSuchBeanException;
@@ -15,14 +16,33 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * T03/T04：单例与原型作用域、构造器注入、类型歧义与 @Qualifier。
+ * T02/T03/T04/T06：单例与原型作用域、构造器注入、类型歧义与 @Qualifier。
  */
 class ScopeAndInjectionTest {
 
     public static class SingletonCounter {
+
+        static int constructions;
+        static int inits;
+
+        public SingletonCounter() {
+            constructions++;
+        }
+
+        @Init
+        public void init() {
+            inits++;
+        }
     }
 
     public static class PrototypeCounter {
+
+        static int inits;
+
+        @Init
+        public void init() {
+            inits++;
+        }
     }
 
     public interface Repository {
@@ -82,6 +102,11 @@ class ScopeAndInjectionTest {
         }
     }
 
+    public static class WrongTypeQualifiedClient {
+        public WrongTypeQualifiedClient(@Qualifier("memoryRepo") Runnable runnable) {
+        }
+    }
+
     public static class PrimitiveDependencyClient {
         public PrimitiveDependencyClient(int value) {
         }
@@ -97,21 +122,29 @@ class ScopeAndInjectionTest {
 
     @Test
     void t01_singletonReturnsSameInstance() {
+        SingletonCounter.constructions = 0;
+        SingletonCounter.inits = 0;
+
         try (MiniApplicationContext context = new MiniApplicationContext()) {
             context.register("singleton", SingletonCounter.class);
             context.start();
 
             assertSame(context.getBean("singleton"), context.getBean("singleton"));
+            assertEquals(1, SingletonCounter.constructions, "singleton 只应构造一次");
+            assertEquals(1, SingletonCounter.inits, "singleton 只应初始化一次");
         }
     }
 
     @Test
     void t02_prototypeReturnsNewInstanceEachTime() {
+        PrototypeCounter.inits = 0;
+
         try (MiniApplicationContext context = new MiniApplicationContext()) {
             context.register("prototype", PrototypeCounter.class, ScopeType.PROTOTYPE);
             context.start();
 
             assertNotSame(context.getBean("prototype"), context.getBean("prototype"));
+            assertEquals(2, PrototypeCounter.inits, "prototype 每次获取都应执行一次初始化");
         }
     }
 
@@ -162,6 +195,17 @@ class ScopeAndInjectionTest {
         try (MiniApplicationContext context = new MiniApplicationContext()) {
             context.register("memoryRepo", MemoryRepository.class);
             context.register("client", BlankQualifierClient.class);
+            context.start();
+
+            assertThrows(BeanDefinitionException.class, () -> context.getBean("client"));
+        }
+    }
+
+    @Test
+    void t06_qualifierWithIncompatibleTypeIsRejected() {
+        try (MiniApplicationContext context = new MiniApplicationContext()) {
+            context.register("memoryRepo", MemoryRepository.class);
+            context.register("client", WrongTypeQualifiedClient.class);
             context.start();
 
             assertThrows(BeanDefinitionException.class, () -> context.getBean("client"));

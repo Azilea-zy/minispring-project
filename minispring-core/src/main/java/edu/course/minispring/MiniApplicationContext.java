@@ -1,8 +1,10 @@
 package edu.course.minispring;
 
+import edu.course.minispring.bean.BeanAccessStats;
 import edu.course.minispring.bean.BeanDefinitionRegistry;
 import edu.course.minispring.bean.BeanPostProcessor;
 import edu.course.minispring.bean.DefaultBeanFactory;
+import edu.course.minispring.bean.MetricsBeanFactory;
 import edu.course.minispring.exception.ContainerStateException;
 import edu.course.minispring.scope.ScopeType;
 
@@ -16,6 +18,11 @@ public final class MiniApplicationContext implements AutoCloseable {
 
     private final BeanDefinitionRegistry registry = new BeanDefinitionRegistry();
     private final DefaultBeanFactory beanFactory = new DefaultBeanFactory(registry);
+
+    /**
+     * 对外 getBean 统一经过统计装饰器；内部依赖解析仍由 beanFactory 自己完成，不重复计数。
+     */
+    private final MetricsBeanFactory metricsBeanFactory = new MetricsBeanFactory(beanFactory);
 
     private ContainerState state = ContainerState.NEW;
 
@@ -43,12 +50,19 @@ public final class MiniApplicationContext implements AutoCloseable {
 
     public Object getBean(String beanName) {
         requireState(ContainerState.RUNNING, "获取 Bean");
-        return beanFactory.getBean(beanName);
+        return metricsBeanFactory.getBean(beanName);
     }
 
     public <T> T getBean(Class<T> type) {
         requireState(ContainerState.RUNNING, "获取 Bean");
-        return beanFactory.getBean(type);
+        return metricsBeanFactory.getBean(type);
+    }
+
+    /**
+     * 返回对外 getBean 请求的只读统计快照。读取快照本身不计数，任意状态下均可读取。
+     */
+    public BeanAccessStats getBeanAccessStats() {
+        return metricsBeanFactory.getBeanAccessStats();
     }
 
     /**
