@@ -119,15 +119,14 @@ public class ProxyFactory implements BeanPostProcessor {
         };
     }
 
+
     /**
-     * 判断目标方法是否标记了 @Monitored。
-     * 同时支持注解写在实现类方法或接口方法上。
+     * 判断目标实现方法是否标记了 @Monitored。
+     *
+     * 通过接口方法的名称和参数类型，
+     * 找到实现类中的实际方法，再检查实现方法上的注解。
      */
     private boolean isMonitored(Class<?> beanClass, Method method) {
-
-        if (method.isAnnotationPresent(Monitored.class)) {
-            return true;
-        }
 
         try {
             Method implementationMethod = beanClass.getMethod(
@@ -135,31 +134,13 @@ public class ProxyFactory implements BeanPostProcessor {
                     method.getParameterTypes()
             );
 
-            if (implementationMethod.isAnnotationPresent(Monitored.class)) {
-                return true;
-            }
+            return implementationMethod.isAnnotationPresent(Monitored.class);
+
         } catch (NoSuchMethodException e) {
             return false;
         }
-
-        // 检查接口方法上是否存在 @Monitored
-        for (Class<?> interfaceClass : collectInterfaces(beanClass)) {
-            try {
-                Method interfaceMethod = interfaceClass.getMethod(
-                        method.getName(),
-                        method.getParameterTypes()
-                );
-
-                if (interfaceMethod.isAnnotationPresent(Monitored.class)) {
-                    return true;
-                }
-            } catch (NoSuchMethodException ignored) {
-                // 当前接口没有该方法，继续检查其他接口
-            }
-        }
-
-        return false;
     }
+
 
     /**
      * 收集目标类及其父类实现的所有接口。
