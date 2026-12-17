@@ -40,6 +40,12 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- mockito 5.11 携带的 Byte Buddy 1.14.12 只正式支持到 Java 22，
+                         若测试 JVM 版本更新会报 “Java XX is not supported”。
+                         打开实验开关后新版本 JVM 也能完成 final 类的 inline mock。 -->
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
             </plugin>
         </plugins>
     </build>

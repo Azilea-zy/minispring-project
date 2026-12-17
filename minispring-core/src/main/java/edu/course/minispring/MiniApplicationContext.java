@@ -59,7 +59,7 @@ public final class MiniApplicationContext implements AutoCloseable {
     }
 
     /**
-     * 返回对外 getBean 请求的只读统计快照。读取快照本身不计数，任意状态下均可读取。
+     * 返回对外 getBean 请求的只读统计快照，总共多少次、成功多少、失败多少。读取快照本身不计数，任意状态下均可读取。
      */
     public BeanAccessStats getBeanAccessStats() {
         return metricsBeanFactory.getBeanAccessStats();
